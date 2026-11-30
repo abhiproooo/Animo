@@ -1,6 +1,7 @@
 package com.animo
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.delay
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -67,7 +69,7 @@ private fun loadProject(handle: Long, context: Context) {
 }
 
 /** Exports one PNG per frame into a ZIP so frames can be used by any editor. */
-private fun exportFrames(handle: Long, context: Context) {
+private fun exportFrames(handle: Long, context: Context): File {
     val width = Native.width(handle)
     val height = Native.height(handle)
     val frameCount = Native.frameCount(handle)
@@ -92,6 +94,18 @@ private fun exportFrames(handle: Long, context: Context) {
         }
         Native.setFrame(handle, restore)
     }
+    return output
+}
+
+private fun shareFrames(handle: Long, context: Context) {
+    val file = exportFrames(handle, context)
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/zip"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, "Share Animo frames"))
 }
 
 @Composable
@@ -149,6 +163,7 @@ fun AnimoScreen(handle: Long, context: Context) {
             Button(onClick = { saveProject(handle, context) }) { Text("Save") }
             Button(onClick = { loadProject(handle, context); refresh() }) { Text("Load") }
             Button(onClick = { exportFrames(handle, context); refresh() }) { Text("Export") }
+            Button(onClick = { shareFrames(handle, context); refresh() }) { Text("Share") }
         }
 
         AndroidView(
