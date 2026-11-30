@@ -74,6 +74,21 @@ keyframe data. Animo has a numbered frame timeline and play/pause with FPS;
 a "build movie" screen. Animo has single-project save/load and PNG-frame export;
 **missing:** project browser/import, image editor, background picker, movie build.
 
+### Movie build and video import
+- `com.vblast.feature_projects.presentation.buildmovie.BuildMovieActivity`,
+  `BuildMovieFormatFragment`, `BuildMovieProgressFragment`,
+  `BuildMovieSettingsFragment`, `service.BuildMovieService`
+- `com.vblast.feature_movies.databinding.FragmentMoviesBinding`,
+  `ViewholderMovieBinding`, `ViewholderMovieFilterBinding`,
+  `presentation.EpoxyMovieController`
+- `com.vblast.feature_stage.presentation.importvideo.ImportVideoActivity`,
+  `ImportVideoFragment`, `view.VideoTrimControlsView`
+
+→ Confirmed: a movie-build flow with format/settings/progress screens and a
+background service, a movies library screen, and video import with trim
+controls. Animo has no video import or movie build. **Missing in Animo:**
+video import/trim, movie build with format selection and progress.
+
 ### Audio
 - `com.vblast.audiolib.data.database.AudioLibDatabase`,
   `AudioLibDatabase_Impl`, `data.worker.DownloadAudioProductWorker`,
@@ -124,7 +139,9 @@ Bounded class-name searches (not proof of absence in resources or DEX strings):
 - **Vector shapes:** query `shape` returned only generic UI classes
   (`ShapeContainerView`, `ShapeImageButtonView`), not shape/vector editing.
 - **Export:** query `export` returned zero class-name matches; the movie-build
-  capability is instead evidenced by `ActivityBuildMovieBinding`.
+  capability is instead evidenced by the `buildmovie` classes above.
+- **GIF:** query `gif` returned zero class-name matches. No GIF-specific class
+  was observed (this does not prove resources or native code lack GIF support).
 
 ## 4. Animo implementation status
 
@@ -146,8 +163,8 @@ work):
 4. Project browser/import and multiple projects.
 5. Audio import/record/library with waveform and trim; audio timeline.
 6. Multi-track studio timeline with keyframes.
-7. Movie build/video export.
-8. Rich share flow and image editor/background picker.
+7. Movie build with format/settings/progress and video import/trim.
+8. Rich share flow, movies library and image editor/background picker.
 9. Startup tutorial.
 
 Not implemented and **not evidenced** in the target: skeletal rigging/IK,
