@@ -15,11 +15,21 @@ Tool: REA 6.10.1 (`inspect-android-package`) with the caller-supplied
 `/sdcard/flipa/com.vblast.flipaclip.apk`.
 
 Observed evidence (static only; the APK was never executed):
-- Package: `com.vblast.flipaclip`, 65,493 classes, 4,128 resources.
+- Package: `com.vblast.flipaclip` version 5.2.0 (code 989), minSdk 29,
+  targetSdk 36, 65,493 classes, 4,128 resources.
 - First-party components: `StageActivity`, `StageActivityV2` (the editor),
   `SearchActivity`, `AiAudioActivity`, `AiAudioCloneActivity`, and a
   `ShareMediaReceiver`.
 - Remaining manifest components are advertising/analytics/SDK providers.
+- Permissions include `RECORD_AUDIO`, `INTERNET`, `GET_ACCOUNTS`,
+  `USE_CREDENTIALS`, `POST_NOTIFICATIONS` and
+  `FOREGROUND_SERVICE_MEDIA_PROCESSING`.
+
+**Scope of that evidence:** this was a package/manifest inspection only. REA did
+not decompile feature methods or search resource strings. It establishes
+component names, counts and permissions — **not a feature inventory**. The
+permissions hint at audio, account and background-media work, but do not prove
+any specific feature.
 
 Conclusions used in design (behavioral, not code or visual):
 - A frame-based drawing "stage" is the core workflow → implemented as our canvas
@@ -57,29 +67,44 @@ artifact, not part of the app).
 - `build.yml`: ubuntu-latest, JDK 17, SDK 34, NDK 26.1, CMake 3.22, uploads
   `animo-debug-apk`.
 
-Verified: GitHub Actions run #1 completed successfully and produced the APK
-artifact.
+Verified: GitHub Actions runs #1 and #2 both completed successfully and produced
+the `animo-debug-apk` artifact.
 
 ## What is missing / not implemented
 
-Intentionally excluded, or left for later phases:
+Intentionally excluded, or left for later phases. **Provenance labels:**
+`[REA hint]` = suggested by observed components/permissions, not confirmed;
+`[general/requested]` = came from earlier conversation or general animation-app
+knowledge, **not** from this REA run. No item below was verified as a FlipaClip
+feature by the analysis.
 
 - **Visual imitation of any existing app.** The UI is an original design. It does
   not reproduce another product's look, layouts, icons, artwork, fonts or
   branding. "Same feel" was interpreted as equivalent *functionality*, not
-  copied visual identity.
+  copied visual identity. `[general]`
 - **Video export** (MP4/GIF/WebM). Current export is a ZIP of PNG frames.
-- **Audio**: no sound tracks, lip sync, or AI-audio features.
+  `[general]`; background media-processing permission is only a weak
+  `[REA hint]`.
+- **Audio**: no sound tracks, lip sync, or AI-audio features. `AiAudioActivity`
+  and `RECORD_AUDIO` are `[REA hint]` for audio work, but **lip sync specifically
+  was not observed**.
 - **Vector tools**: no Bezier shape editing, fills, or shape primitives — strokes
-  are rasterised point paths.
-- **Skeletal rigging / IK**: not in this project.
+  are rasterised point paths. `[general/requested]`
+- **Skeletal rigging / IK**: not in this project. `[requested by you earlier]`,
+  not found by REA.
 - **Pressure-sensitive input / stylus tilt**: pressure is stored but fixed at 1.
+  `[general]`
 - **Brush presets** (pencil/marker/airbrush textures) beyond one round brush.
+  `[general/requested]`
 - **Reference images, colour picker, asset library, project browser**.
+  `[general]`
 - **Cloud sync, accounts, social/discover/feed, ads, analytics**.
-- **Onboarding / animated loading screen**.
-- **Tablet-specific layout**; the UI uses a single responsive column.
+  `SearchActivity`, `GET_ACCOUNTS`, `USE_CREDENTIALS`, `INTERNET` and the ad SDK
+  components are `[REA hint]`; specific features were not confirmed.
+- **Onboarding / animated loading screen**. `[general]`
+- **Tablet-specific layout**; the UI uses a single responsive column. `[general]`
 - **Automated tests**; verification is a successful CI build plus manual use.
+  `[general]`
 
 ## Next steps if desired
 
