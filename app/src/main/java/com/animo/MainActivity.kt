@@ -6,7 +6,9 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +35,11 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
+private val Bg = Color(0xFF101217)
+private val Panel = Color(0xFF1C1F27)
+private val Accent = Color(0xFF5B8CFF)
+private val AccentWarm = Color(0xFFFFB74D)
+
 class MainActivity : ComponentActivity() {
     private var handle = 0L
 
@@ -42,8 +49,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Color(0xFF66BB6A),
-                    secondary = Color(0xFF42A5F5)
+                    primary = Accent,
+                    secondary = AccentWarm,
+                    background = Bg,
+                    surface = Panel
                 )
             ) {
                 AnimoScreen(handle, this)
@@ -154,7 +163,7 @@ fun AnimoScreen(handle: Long, context: Context) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(Bg)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
             Text("Animo", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.padding(end = 8.dp))
@@ -177,7 +186,11 @@ fun AnimoScreen(handle: Long, context: Context) {
                     { refresh() }
                 ).also { viewRef.value = it }
             },
-            modifier = Modifier.weight(1f).fillMaxWidth()
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(10.dp)
+                .background(Color.White, RoundedCornerShape(12.dp))
         )
 
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
