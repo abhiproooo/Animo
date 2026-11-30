@@ -6,50 +6,23 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Redo
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Undo
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -60,13 +33,6 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-private val Bg = Color(0xFF0E1014)
-private val Panel = Color(0xFF191C23)
-private val Raised = Color(0xFF262A34)
-private val Accent = Color(0xFF5B8CFF)
-private val AccentWarm = Color(0xFFFFB74D)
-private val Muted = Color(0xFF9AA3B2)
-
 class MainActivity : ComponentActivity() {
     private var handle = 0L
 
@@ -76,10 +42,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Accent,
-                    secondary = AccentWarm,
-                    background = Bg,
-                    surface = Panel
+                    primary = Color(0xFF66BB6A),
+                    secondary = Color(0xFF42A5F5)
                 )
             ) {
                 AnimoScreen(handle, this)
@@ -145,33 +109,8 @@ private fun shareFrames(handle: Long, context: Context) {
 }
 
 @Composable
-private fun ToolButton(
-    selected: Boolean,
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier
-            .size(42.dp)
-            .background(if (selected) Accent.copy(alpha = 0.22f) else Color.Transparent, RoundedCornerShape(10.dp))
-            .border(1.dp, if (selected) Accent else Color.Transparent, RoundedCornerShape(10.dp))
-    ) {
-        Icon(icon, contentDescription = label, tint = if (selected) Accent else Muted)
-    }
-}
-
-@Composable
-private fun SmallIcon(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, enabled: Boolean = true) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(34.dp)) {
-        Icon(icon, contentDescription = label, tint = if (enabled) Muted else Raised, modifier = Modifier.size(20.dp))
-    }
-}
-
-@Composable
 fun AnimoScreen(handle: Long, context: Context) {
-    var tool by remember { mutableIntStateOf(0) }
+    var tool by remember { mutableIntStateOf(0) } // 0 = brush, 1 = eraser
     var colorArgb by remember { mutableIntStateOf(0xFF000000.toInt()) }
     var brushSize by remember { mutableFloatStateOf(14f) }
     var fps by remember { mutableFloatStateOf(Native.fps(handle)) }
@@ -189,11 +128,6 @@ fun AnimoScreen(handle: Long, context: Context) {
     var canRedo by remember { mutableStateOf(Native.canRedo(handle)) }
 
     val viewRef = remember { mutableStateOf<AnimoView?>(null) }
-    val sliderColors = SliderDefaults.colors(
-        thumbColor = Accent,
-        activeTrackColor = Accent,
-        inactiveTrackColor = Raised
-    )
 
     fun refresh() {
         frameCount = Native.frameCount(handle)
@@ -220,154 +154,132 @@ fun AnimoScreen(handle: Long, context: Context) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Bg)) {
-        // Top bar
-        Surface(color = Panel) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("ANIMO", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                Text("frame animation", style = MaterialTheme.typography.labelSmall, color = Muted, modifier = Modifier.padding(start = 8.dp))
-                Spacer(Modifier.weight(1f))
-                SmallIcon("Undo", Icons.Default.Undo, { Native.undo(handle); refresh() }, canUndo)
-                SmallIcon("Redo", Icons.Default.Redo, { Native.redo(handle); refresh() }, canRedo)
-                SmallIcon("Save", Icons.Default.Save, { saveProject(handle, context) })
-                SmallIcon("Load", Icons.Default.ContentCopy, { loadProject(handle, context); refresh() })
-                SmallIcon("Share", Icons.Default.Share, { shareFrames(handle, context); refresh() })
-            }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            Text("Animo", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.padding(end = 8.dp))
+            Button(onClick = { Native.undo(handle); refresh() }, enabled = canUndo) { Text("Undo") }
+            Button(onClick = { Native.redo(handle); refresh() }, enabled = canRedo) { Text("Redo") }
+            Button(onClick = { saveProject(handle, context) }) { Text("Save") }
+            Button(onClick = { loadProject(handle, context); refresh() }) { Text("Load") }
+            Button(onClick = { exportFrames(handle, context); refresh() }) { Text("Export") }
+            Button(onClick = { shareFrames(handle, context); refresh() }) { Text("Share") }
         }
 
-        // Canvas
-        Surface(
-            color = Color.White,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(10.dp)
-                .clip(RoundedCornerShape(12.dp))
-        ) {
-            AndroidView(
-                factory = { ctx ->
-                    AnimoView(ctx, handle, { colorArgb }, { brushSize }, { tool == 1 }) { refresh() }
-                        .also { viewRef.value = it }
-                }
+        AndroidView(
+            factory = { ctx ->
+                AnimoView(
+                    ctx,
+                    handle,
+                    { colorArgb },
+                    { brushSize },
+                    { tool == 1 },
+                    { refresh() }
+                ).also { viewRef.value = it }
+            },
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        )
+
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            Button(onClick = { tool = 0 }) { Text(if (tool == 0) "[Brush]" else "Brush") }
+            Button(onClick = { tool = 1 }) { Text(if (tool == 1) "[Eraser]" else "Eraser") }
+            val swatches = listOf(
+                0xFF000000.toInt() to "K",
+                0xFFFF0000.toInt() to "R",
+                0xFF008800.toInt() to "G",
+                0xFF1155FF.toInt() to "B",
+                0xFFFFCC00.toInt() to "Y",
+                0xFFFFFFFF.toInt() to "W"
             )
+            swatches.forEach { (argb, label) ->
+                Button(onClick = { colorArgb = argb }) { Text(label) }
+            }
+            Button(onClick = { Native.clearLayer(handle); refresh() }) { Text("Clear") }
         }
 
-        // Control deck
-        Surface(color = Panel) {
-            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ToolButton(tool == 0, "Brush", Icons.Default.Edit) { tool = 0 }
-                    ToolButton(tool == 1, "Eraser", Icons.Default.Delete) { tool = 1 }
-                    Spacer(Modifier.width(10.dp))
-                    val swatches = listOf(
-                        0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFFE53935.toInt(),
-                        0xFF43A047.toInt(), 0xFF1E88E5.toInt(), 0xFFFDD835.toInt(),
-                        0xFFFB8C00.toInt(), 0xFF8E24AA.toInt()
-                    )
-                    swatches.forEach { argb ->
-                        Box(
-                            Modifier
-                                .size(26.dp)
-                                .padding(2.dp)
-                                .border(2.dp, if (colorArgb == argb) Accent else Color.Transparent, CircleShape)
-                                .background(Color(argb), CircleShape)
-                                .clickable { colorArgb = argb }
-                        )
-                    }
-                }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            Text("Size")
+            Slider(
+                value = brushSize,
+                onValueChange = { brushSize = it },
+                valueRange = 1f..60f,
+                modifier = Modifier.weight(1f)
+            )
+            Text("${brushSize.toInt()}")
+        }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Size", color = Muted, style = MaterialTheme.typography.labelSmall)
-                    Slider(
-                        value = brushSize,
-                        onValueChange = { brushSize = it },
-                        valueRange = 1f..60f,
-                        colors = sliderColors,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text("${brushSize.toInt()}", color = Color.White, style = MaterialTheme.typography.labelSmall)
-                }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            Text("Layer ${currentLayer + 1}/$layerCount")
+            Button(onClick = {
+                if (currentLayer > 0) { Native.setLayer(handle, currentLayer - 1); refresh() }
+            }) { Text("<") }
+            Button(onClick = {
+                if (currentLayer < layerCount - 1) { Native.setLayer(handle, currentLayer + 1); refresh() }
+            }) { Text(">") }
+            Button(onClick = { Native.addLayer(handle); refresh() }) { Text("+Layer") }
+            Button(onClick = { Native.deleteLayer(handle); refresh() }) { Text("-Layer") }
+            Button(onClick = {
+                Native.setLayerVisible(handle, currentLayer, !layerVisible); refresh()
+            }) { Text(if (layerVisible) "Hide" else "Show") }
+        }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Layer ${currentLayer + 1}/$layerCount", color = Color.White, style = MaterialTheme.typography.labelSmall)
-                    SmallIcon("Previous layer", Icons.Default.ArrowBack) {
-                        if (currentLayer > 0) { Native.setLayer(handle, currentLayer - 1); refresh() }
-                    }
-                    SmallIcon("Next layer", Icons.Default.ArrowForward) {
-                        if (currentLayer < layerCount - 1) { Native.setLayer(handle, currentLayer + 1); refresh() }
-                    }
-                    SmallIcon("Add layer", Icons.Default.Add) { Native.addLayer(handle); refresh() }
-                    SmallIcon("Delete layer", Icons.Default.Delete) { Native.deleteLayer(handle); refresh() }
-                    SmallIcon("Toggle visibility", if (layerVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff) {
-                        Native.setLayerVisible(handle, currentLayer, !layerVisible); refresh()
-                    }
-                    Text("Alpha", color = Muted, style = MaterialTheme.typography.labelSmall)
-                    Slider(
-                        value = layerOpacity,
-                        onValueChange = { Native.setLayerOpacity(handle, currentLayer, it); refresh() },
-                        valueRange = 0f..1f,
-                        colors = sliderColors,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            Text("Alpha")
+            Slider(
+                value = layerOpacity,
+                onValueChange = { Native.setLayerOpacity(handle, currentLayer, it); refresh() },
+                valueRange = 0f..1f,
+                modifier = Modifier.weight(1f)
+            )
+            Text("${(layerOpacity * 100).toInt()}%")
+        }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SmallIcon(if (playing) "Pause" else "Play", if (playing) Icons.Default.Pause else Icons.Default.PlayArrow) {
-                        playing = !playing
-                    }
-                    SmallIcon("Increase fps", Icons.Default.Add) {
-                        fps = (fps + 1f).coerceAtMost(30f); Native.setFps(handle, fps)
-                    }
-                    SmallIcon("Decrease fps", Icons.Default.Delete) {
-                        fps = (fps - 1f).coerceAtLeast(1f); Native.setFps(handle, fps)
-                    }
-                    Text("${fps.toInt()} fps", color = Muted, style = MaterialTheme.typography.labelSmall)
-                    Switch(checked = onion, onCheckedChange = {
-                        onion = it
-                        Native.setOnion(handle, onion, onionOpacity)
-                        viewRef.value?.invalidate()
-                    })
-                    Text("Onion", color = Muted, style = MaterialTheme.typography.labelSmall)
-                    Slider(
-                        value = onionOpacity,
-                        onValueChange = {
-                            onionOpacity = it
-                            Native.setOnion(handle, onion, onionOpacity)
-                            viewRef.value?.invalidate()
-                        },
-                        valueRange = 0f..1f,
-                        colors = sliderColors,
-                        modifier = Modifier.width(64.dp)
-                    )
-                    SmallIcon("Add frame", Icons.Default.Add) { Native.addFrame(handle); refresh() }
-                    SmallIcon("Duplicate frame", Icons.Default.ContentCopy) { Native.duplicateFrame(handle); refresh() }
-                    SmallIcon("Delete frame", Icons.Default.Delete) { Native.deleteFrame(handle); refresh() }
-                }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            Button(onClick = { playing = !playing }) { Text(if (playing) "Pause" else "Play") }
+            Button(onClick = {
+                fps = (fps + 1f).coerceAtMost(30f)
+                Native.setFps(handle, fps)
+            }) { Text("FPS+") }
+            Button(onClick = {
+                fps = (fps - 1f).coerceAtLeast(1f)
+                Native.setFps(handle, fps)
+            }) { Text("FPS-") }
+            Text("${fps.toInt()}fps")
+            Switch(checked = onion, onCheckedChange = {
+                onion = it
+                Native.setOnion(handle, onion, onionOpacity)
+                viewRef.value?.invalidate()
+            })
+            Text("Onion")
+            Slider(
+                value = onionOpacity,
+                onValueChange = {
+                    onionOpacity = it
+                    Native.setOnion(handle, onion, onionOpacity)
+                    viewRef.value?.invalidate()
+                },
+                valueRange = 0f..1f,
+                modifier = Modifier.width(72.dp)
+            )
+            Button(onClick = { Native.addFrame(handle); refresh() }) { Text("+Frame") }
+            Button(onClick = { Native.duplicateFrame(handle); refresh() }) { Text("Copy") }
+            Button(onClick = { Native.deleteFrame(handle); refresh() }) { Text("-Frame") }
+        }
 
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            for (index in 0 until frameCount) {
+                Button(
+                    onClick = { Native.setFrame(handle, index); refresh() },
+                    modifier = Modifier.padding(end = 4.dp)
                 ) {
-                    for (index in 0 until frameCount) {
-                        Box(
-                            Modifier
-                                .padding(end = 6.dp)
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (index == currentFrame) Accent else Raised)
-                                .clickable { Native.setFrame(handle, index); refresh() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "${index + 1}",
-                                color = if (index == currentFrame) Color.White else Muted,
-                                style = MaterialTheme.typography.labelMedium
-                            )
+                    Text(
+                        "${index + 1}",
+                        color = if (index == currentFrame) {
+                            androidx.compose.ui.graphics.Color(0xFF008800)
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
                         }
-                    }
+                    )
                 }
             }
         }
