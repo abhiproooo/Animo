@@ -119,7 +119,7 @@ private fun shareFrames(handle: Long, context: Context) {
 
 @Composable
 fun AnimoScreen(handle: Long, context: Context) {
-    var tool by remember { mutableIntStateOf(0) } // 0 = brush, 1 = eraser
+    var tool by remember { mutableIntStateOf(0) } // 0 = brush, 1 = eraser, 2 = eyedropper
     var colorArgb by remember { mutableIntStateOf(0xFF000000.toInt()) }
     var brushSize by remember { mutableFloatStateOf(14f) }
     var fps by remember { mutableFloatStateOf(Native.fps(handle)) }
@@ -183,6 +183,8 @@ fun AnimoScreen(handle: Long, context: Context) {
                     { colorArgb },
                     { brushSize },
                     { tool == 1 },
+                    { tool == 2 },
+                    { argb -> colorArgb = argb },
                     { refresh() }
                 ).also { viewRef.value = it }
             },
@@ -196,6 +198,7 @@ fun AnimoScreen(handle: Long, context: Context) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
             Button(onClick = { tool = 0 }) { Text(if (tool == 0) "[Brush]" else "Brush") }
             Button(onClick = { tool = 1 }) { Text(if (tool == 1) "[Eraser]" else "Eraser") }
+            Button(onClick = { tool = 2 }) { Text(if (tool == 2) "[Dropper]" else "Dropper") }
             val swatches = listOf(
                 0xFF000000.toInt() to "K",
                 0xFFFF0000.toInt() to "R",

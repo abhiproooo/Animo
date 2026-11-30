@@ -36,11 +36,44 @@ modules/screens exist. They do **not** by themselves prove runtime behaviour.
   `FloatBrushProperty`, `IntBrushProperty`, `ColorListBrushProperty`,
   `ImageListBrushProperty`, `BlendModeListBrushProperty`, `ColorSource`,
   `ImageSource`
-- Module `com.vblast.feature_brushes.R$*` exists.
+- `com.vblast.feature_brushes.data.database.BrushDatabase`, `BrushDatabase_Impl`
+- `com.vblast.feature_brushes.presentation.BrushColorFragment`,
+  `BrushListFragment`, `BrushSettingsFragment`
+- `FragmentBrushPickerBinding`, `FragmentBrushListBinding`,
+  `FragmentBrushSettingsBinding`, `FragmentBrushColorPickerBinding`
 
-→ Confirmed: a brush system with typed properties, colour lists, image lists and
-blend modes. Animo currently has one round brush, an eraser, a size slider and a
-fixed swatch palette. **Missing:** brush presets, image brushes, blend modes.
+→ Confirmed: a persisted brush library with brush list, picker, settings and
+brush colour picker screens, plus typed brush properties, colour lists, image
+lists and blend modes. Animo currently has one round brush, an eraser, a size
+slider and a fixed swatch palette. **Missing:** brush library/presets, image
+brushes, blend modes, brush settings screen.
+
+### Canvas tools
+- `com.vblast.fclib.canvas.tools.DrawTool`, `EyeDropperTool`, `FloodFillTool`,
+  `ImageTool`, `LassoTool`, `TextTool`, `TransformInterface`, `Tool`
+- `com.vblast.fclib.fc2.tools.Fc2ToolManager`, `Fc2ToolType`, `Fc2Tool`,
+  `Fc2DrawTool`, `Fc2EyeDropperTool`, `Fc2FloodFillTool`, `Fc2LassoTool`,
+  `Fc2MoveTool`, `Fc2TextTool`, `Fc2FillMode`, `Fc2RulerType`,
+  `Fc2TransformMode`, `transform.Fc2TransformControls`
+- `com.vblast.feature_stage.presentation.view.tools.StageToolsMenuView`
+
+→ Confirmed: draw, eyedropper, flood fill, image, lasso, text, move and
+transform tools with a tool manager, fill modes, ruler and transform controls.
+Animo has only brush and eraser. **Missing:** eyedropper, fill, image, lasso,
+text, move/transform, ruler.
+
+### Layers
+- `com.vblast.fclib.layers.Layer`, `LayersManager`
+- `com.vblast.feature_stage.presentation.layersettings.LayerSettingsFragment`,
+  `LayerSettingsBlendModeFragment`, `LayerSettingsGlowColorFragment`,
+  `LayersListFragment`
+- `com.vblast.feature_studio.presentation.view.track.layer.LayerTrackView`,
+  `trackheader.layer.LayerTrackHeaderView`, `minilayerpicker.MiniLayerPickerRowView`
+
+→ Confirmed: a layers manager, layers list, layer settings with blend mode and
+glow colour, and layer tracks in the studio timeline. Animo has layer
+add/delete/select/visibility/opacity only. **Missing:** blend modes, glow colour,
+layer settings screen, layer tracks.
 
 ### Colour picker
 - Module `com.vblast.feature_color_picker.R$*` exists (anim, animator, array,
@@ -126,6 +159,10 @@ YouTube upload.
 - `com.vblast.feature_search.presentation.SearchActivity` (manifest) → search.
 - `com.vblast.feature_flips.R$*` → "flips" module.
 - `com.vblast.core_ui.presentation.component.timeline.*` → shared timeline UI.
+- `com.vblast.feature_player.PlayerActivity`, `VimeoPlayerActivity`,
+  `VimeoPlayerFragment` → dedicated playback/video-player screens.
+- The `render` class-name query returned **zero** first-party matches;
+  rendering is likely native and was not established by this class-name search.
 
 ## 3. Searches that did NOT produce supporting evidence
 
@@ -157,15 +194,17 @@ Implemented (original C++/Kotlin, no copied code or assets):
 
 Not implemented, but now **evidenced** in the target (priority order for next
 work):
-1. Brush properties/presets, colour lists, blend modes.
-2. Colour picker.
-3. Clipboard with frame copy/paste.
-4. Project browser/import and multiple projects.
-5. Audio import/record/library with waveform and trim; audio timeline.
-6. Multi-track studio timeline with keyframes.
-7. Movie build with format/settings/progress and video import/trim.
-8. Rich share flow, movies library and image editor/background picker.
-9. Startup tutorial.
+1. Brush library/presets, brush settings, colour lists, blend modes.
+2. Canvas tools: eyedropper, flood fill, lasso, text, image, move/transform, ruler.
+3. Layer blend modes and glow colour.
+4. Colour picker.
+5. Clipboard with frame copy/paste.
+6. Project browser/import and multiple projects.
+7. Audio import/record/library with waveform and trim; audio timeline.
+8. Multi-track studio timeline with keyframes.
+9. Movie build with format/settings/progress and video import/trim.
+10. Rich share flow, movies library and image editor/background picker.
+11. Startup tutorial.
 
 Not implemented and **not evidenced** in the target: skeletal rigging/IK,
 dedicated lip-sync classes, vector shape editing. These should not be treated as

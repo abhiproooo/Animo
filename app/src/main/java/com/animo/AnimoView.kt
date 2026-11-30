@@ -17,6 +17,8 @@ class AnimoView(
     private val colorProvider: () -> Int,
     private val sizeProvider: () -> Float,
     private val eraserProvider: () -> Boolean,
+    private val eyeDropperProvider: () -> Boolean,
+    private val onColorPicked: (Int) -> Unit,
     private val onStrokeEnd: () -> Unit
 ) : View(context) {
 
@@ -57,6 +59,20 @@ class AnimoView(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 val p = toDocument(event.x, event.y)
+                if (eyeDropperProvider()) {
+                    Native.render(handle)
+                    val x = p[0].toInt().coerceIn(0, docWidth - 1)
+                    val y = p[1].toInt().coerceIn(0, docHeight - 1)
+                    val i = (y * docWidth + x) * 4
+                    buffer.position(i)
+                    val a = buffer.get().toInt() and 0xFF
+                    val r = buffer.get().toInt() and 0xFF
+                    val g = buffer.get().toInt() and 0xFF
+                    val b = buffer.get().toInt() and 0xFF
+                    onColorPicked((a shl 24) or (r shl 16) or (g shl 8) or b)
+                    invalidate()
+                    return true
+                }
                 Native.beginStroke(handle, p[0], p[1], colorProvider(), sizeProvider(), eraserProvider())
             }
             MotionEvent.ACTION_MOVE -> {
