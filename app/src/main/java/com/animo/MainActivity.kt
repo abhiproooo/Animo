@@ -7,30 +7,23 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -42,12 +35,10 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-private val Bg = Color(0xFF0E1014)
-private val Panel = Color(0xFF191C23)
-private val Raised = Color(0xFF272B35)
+private val Bg = Color(0xFF101217)
+private val Panel = Color(0xFF1C1F27)
 private val Accent = Color(0xFF5B8CFF)
 private val AccentWarm = Color(0xFFFFB74D)
-private val Muted = Color(0xFF9AA3B2)
 
 class MainActivity : ComponentActivity() {
     private var handle = 0L
@@ -86,6 +77,7 @@ private fun loadProject(handle: Long, context: Context) {
     Native.load(handle, projectPath(context))
 }
 
+/** Exports one PNG per frame into a ZIP so frames can be used by any editor. */
 private fun exportFrames(handle: Long, context: Context): File {
     val width = Native.width(handle)
     val height = Native.height(handle)
@@ -126,31 +118,8 @@ private fun shareFrames(handle: Long, context: Context) {
 }
 
 @Composable
-private fun ToolChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .padding(vertical = 4.dp)
-            .size(48.dp)
-            .background(if (selected) Accent else Raised, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(label.take(1), style = MaterialTheme.typography.titleLarge, color = Color.White)
-    }
-}
-
-@Composable
-private fun MiniButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.padding(end = 4.dp)
-    ) { Text(label) }
-}
-
-@Composable
 fun AnimoScreen(handle: Long, context: Context) {
-    var tool by remember { mutableIntStateOf(0) } // 0 brush, 1 eraser, 2 eyedropper
+    var tool by remember { mutableIntStateOf(0) } // 0 = brush, 1 = eraser, 2 = eyedropper
     var colorArgb by remember { mutableIntStateOf(0xFF000000.toInt()) }
     var brushSize by remember { mutableFloatStateOf(14f) }
     var fps by remember { mutableFloatStateOf(Native.fps(handle)) }
@@ -195,151 +164,138 @@ fun AnimoScreen(handle: Long, context: Context) {
     }
 
     Column(Modifier.fillMaxSize().background(Bg)) {
-        Row(
-            Modifier.fillMaxWidth().background(Panel).padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("ANIMO", style = MaterialTheme.typography.titleMedium, color = Color.White)
-            Text("studio", style = MaterialTheme.typography.labelSmall, color = Muted, modifier = Modifier.padding(start = 8.dp))
-            Spacer(Modifier.weight(1f))
-            MiniButton("Undo", { Native.undo(handle); refresh() }, canUndo)
-            MiniButton("Redo", { Native.redo(handle); refresh() }, canRedo)
-            MiniButton("Save", { saveProject(handle, context) })
-            MiniButton("Load", { loadProject(handle, context); refresh() })
-            MiniButton("Share", { shareFrames(handle, context); refresh() })
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            Text("Animo", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.padding(end = 8.dp))
+            Button(onClick = { Native.undo(handle); refresh() }, enabled = canUndo) { Text("Undo") }
+            Button(onClick = { Native.redo(handle); refresh() }, enabled = canRedo) { Text("Redo") }
+            Button(onClick = { saveProject(handle, context) }) { Text("Save") }
+            Button(onClick = { loadProject(handle, context); refresh() }) { Text("Load") }
+            Button(onClick = { exportFrames(handle, context); refresh() }) { Text("Export") }
+            Button(onClick = { shareFrames(handle, context); refresh() }) { Text("Share") }
         }
 
-        Row(Modifier.weight(1f)) {
-            Column(
-                Modifier.width(60.dp).background(Panel),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                ToolChip("Brush", tool == 0) { tool = 0 }
-                ToolChip("Eraser", tool == 1) { tool = 1 }
-                ToolChip("Dropper", tool == 2) { tool = 2 }
+        AndroidView(
+            factory = { ctx ->
+                AnimoView(
+                    ctx,
+                    handle,
+                    { colorArgb },
+                    { brushSize },
+                    { tool == 1 },
+                    { tool == 2 },
+                    { argb -> colorArgb = argb },
+                    { refresh() }
+                ).also { viewRef.value = it }
+            },
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(10.dp)
+                .background(Color.White, RoundedCornerShape(12.dp))
+        )
+
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            Button(onClick = { tool = 0 }) { Text(if (tool == 0) "[Brush]" else "Brush") }
+            Button(onClick = { tool = 1 }) { Text(if (tool == 1) "[Eraser]" else "Eraser") }
+            Button(onClick = { tool = 2 }) { Text(if (tool == 2) "[Dropper]" else "Dropper") }
+            val swatches = listOf(
+                0xFF000000.toInt() to "K",
+                0xFFFF0000.toInt() to "R",
+                0xFF008800.toInt() to "G",
+                0xFF1155FF.toInt() to "B",
+                0xFFFFCC00.toInt() to "Y",
+                0xFFFFFFFF.toInt() to "W"
+            )
+            swatches.forEach { (argb, label) ->
+                Button(onClick = { colorArgb = argb }) { Text(label) }
             }
+            Button(onClick = { Native.clearLayer(handle); refresh() }) { Text("Clear") }
+        }
 
-            Column(Modifier.weight(1f)) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(8.dp)
-                        .background(Color.White, RoundedCornerShape(12.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            Text("Size")
+            Slider(
+                value = brushSize,
+                onValueChange = { brushSize = it },
+                valueRange = 1f..60f,
+                modifier = Modifier.weight(1f)
+            )
+            Text("${brushSize.toInt()}")
+        }
+
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            Text("Layer ${currentLayer + 1}/$layerCount")
+            Button(onClick = {
+                if (currentLayer > 0) { Native.setLayer(handle, currentLayer - 1); refresh() }
+            }) { Text("<") }
+            Button(onClick = {
+                if (currentLayer < layerCount - 1) { Native.setLayer(handle, currentLayer + 1); refresh() }
+            }) { Text(">") }
+            Button(onClick = { Native.addLayer(handle); refresh() }) { Text("+Layer") }
+            Button(onClick = { Native.deleteLayer(handle); refresh() }) { Text("-Layer") }
+            Button(onClick = {
+                Native.setLayerVisible(handle, currentLayer, !layerVisible); refresh()
+            }) { Text(if (layerVisible) "Hide" else "Show") }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            Text("Alpha")
+            Slider(
+                value = layerOpacity,
+                onValueChange = { Native.setLayerOpacity(handle, currentLayer, it); refresh() },
+                valueRange = 0f..1f,
+                modifier = Modifier.weight(1f)
+            )
+            Text("${(layerOpacity * 100).toInt()}%")
+        }
+
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            Button(onClick = { playing = !playing }) { Text(if (playing) "Pause" else "Play") }
+            Button(onClick = {
+                fps = (fps + 1f).coerceAtMost(30f)
+                Native.setFps(handle, fps)
+            }) { Text("FPS+") }
+            Button(onClick = {
+                fps = (fps - 1f).coerceAtLeast(1f)
+                Native.setFps(handle, fps)
+            }) { Text("FPS-") }
+            Text("${fps.toInt()}fps")
+            Switch(checked = onion, onCheckedChange = {
+                onion = it
+                Native.setOnion(handle, onion, onionOpacity)
+                viewRef.value?.invalidate()
+            })
+            Text("Onion")
+            Slider(
+                value = onionOpacity,
+                onValueChange = {
+                    onionOpacity = it
+                    Native.setOnion(handle, onion, onionOpacity)
+                    viewRef.value?.invalidate()
+                },
+                valueRange = 0f..1f,
+                modifier = Modifier.width(72.dp)
+            )
+            Button(onClick = { Native.addFrame(handle); refresh() }) { Text("+Frame") }
+            Button(onClick = { Native.duplicateFrame(handle); refresh() }) { Text("Copy") }
+            Button(onClick = { Native.deleteFrame(handle); refresh() }) { Text("-Frame") }
+        }
+
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            for (index in 0 until frameCount) {
+                Button(
+                    onClick = { Native.setFrame(handle, index); refresh() },
+                    modifier = Modifier.padding(end = 4.dp)
                 ) {
-                    AndroidView(
-                        factory = { ctx ->
-                            AnimoView(
-                                ctx,
-                                handle,
-                                { colorArgb },
-                                { brushSize },
-                                { tool == 1 },
-                                { tool == 2 },
-                                { argb -> colorArgb = argb },
-                                { refresh() }
-                            ).also { viewRef.value = it }
-                        },
-                        modifier = Modifier.fillMaxSize()
+                    Text(
+                        "${index + 1}",
+                        color = if (index == currentFrame) {
+                            androidx.compose.ui.graphics.Color(0xFF008800)
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     )
-                }
-
-                Column(Modifier.background(Panel).padding(horizontal = 10.dp, vertical = 6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val swatches = listOf(
-                            0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFFE53935.toInt(),
-                            0xFF43A047.toInt(), 0xFF1E88E5.toInt(), 0xFFFDD835.toInt(),
-                            0xFFFB8C00.toInt(), 0xFF8E24AA.toInt()
-                        )
-                        swatches.forEach { argb ->
-                            Box(
-                                Modifier
-                                    .padding(end = 6.dp)
-                                    .size(28.dp)
-                                    .border(2.dp, if (colorArgb == argb) Accent else Color.Transparent, CircleShape)
-                                    .background(Color(argb), CircleShape)
-                                    .clickable { colorArgb = argb }
-                            )
-                        }
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Size", color = Muted, style = MaterialTheme.typography.labelSmall)
-                        Slider(value = brushSize, onValueChange = { brushSize = it }, valueRange = 1f..60f, modifier = Modifier.weight(1f))
-                        Text("${brushSize.toInt()}", color = Color.White, style = MaterialTheme.typography.labelSmall)
-                    }
-
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Layer ${currentLayer + 1}/$layerCount", color = Color.White, style = MaterialTheme.typography.labelSmall)
-                        MiniButton("<") { if (currentLayer > 0) { Native.setLayer(handle, currentLayer - 1); refresh() } }
-                        MiniButton(">") { if (currentLayer < layerCount - 1) { Native.setLayer(handle, currentLayer + 1); refresh() } }
-                        MiniButton("+L") { Native.addLayer(handle); refresh() }
-                        MiniButton("-L") { Native.deleteLayer(handle); refresh() }
-                        MiniButton(if (layerVisible) "Hide" else "Show") {
-                            Native.setLayerVisible(handle, currentLayer, !layerVisible); refresh()
-                        }
-                        Text("Alpha", color = Muted, style = MaterialTheme.typography.labelSmall)
-                        Slider(
-                            value = layerOpacity,
-                            onValueChange = { Native.setLayerOpacity(handle, currentLayer, it); refresh() },
-                            valueRange = 0f..1f,
-                            modifier = Modifier.width(90.dp)
-                        )
-                    }
-
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MiniButton(if (playing) "Pause" else "Play") { playing = !playing }
-                        MiniButton("FPS+") { fps = (fps + 1f).coerceAtMost(30f); Native.setFps(handle, fps) }
-                        MiniButton("FPS-") { fps = (fps - 1f).coerceAtLeast(1f); Native.setFps(handle, fps) }
-                        Text("${fps.toInt()}fps", color = Muted, style = MaterialTheme.typography.labelSmall)
-                        Switch(checked = onion, onCheckedChange = {
-                            onion = it
-                            Native.setOnion(handle, onion, onionOpacity)
-                            viewRef.value?.invalidate()
-                        })
-                        Text("Onion", color = Muted, style = MaterialTheme.typography.labelSmall)
-                        Slider(
-                            value = onionOpacity,
-                            onValueChange = {
-                                onionOpacity = it
-                                Native.setOnion(handle, onion, onionOpacity)
-                                viewRef.value?.invalidate()
-                            },
-                            valueRange = 0f..1f,
-                            modifier = Modifier.width(64.dp)
-                        )
-                        MiniButton("+F") { Native.addFrame(handle); refresh() }
-                        MiniButton("Dup") { Native.duplicateFrame(handle); refresh() }
-                        MiniButton("-F") { Native.deleteFrame(handle); refresh() }
-                    }
-
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        for (index in 0 until frameCount) {
-                            Box(
-                                Modifier
-                                    .padding(end = 6.dp)
-                                    .size(38.dp)
-                                    .background(if (index == currentFrame) Accent else Raised, RoundedCornerShape(10.dp))
-                                    .clickable { Native.setFrame(handle, index); refresh() },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "${index + 1}",
-                                    color = if (index == currentFrame) Color.White else Muted,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }
