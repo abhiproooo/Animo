@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="AnimoTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorBackground">#FFFFFFFF</item>
+        <item name="android:statusBarColor">#FF212121</item>
+    </style>
+
+</resources>
