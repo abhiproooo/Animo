@@ -12,14 +12,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
@@ -35,7 +38,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handle = Native.createProject(720, 1280)
         setContent {
-            AnimoScreen(handle, this)
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Color(0xFF66BB6A),
+                    secondary = Color(0xFF42A5F5)
+                )
+            ) {
+                AnimoScreen(handle, this)
+            }
         }
     }
 
@@ -91,6 +101,7 @@ fun AnimoScreen(handle: Long, context: Context) {
     var brushSize by remember { mutableFloatStateOf(14f) }
     var fps by remember { mutableFloatStateOf(Native.fps(handle)) }
     var onion by remember { mutableStateOf(Native.onionEnabled(handle)) }
+    var onionOpacity by remember { mutableFloatStateOf(Native.onionOpacity(handle)) }
     var playing by remember { mutableStateOf(false) }
 
     var frameCount by remember { mutableIntStateOf(Native.frameCount(handle)) }
@@ -221,10 +232,20 @@ fun AnimoScreen(handle: Long, context: Context) {
             Text("${fps.toInt()}fps")
             Switch(checked = onion, onCheckedChange = {
                 onion = it
-                Native.setOnion(handle, onion, Native.onionOpacity(handle))
+                Native.setOnion(handle, onion, onionOpacity)
                 viewRef.value?.invalidate()
             })
             Text("Onion")
+            Slider(
+                value = onionOpacity,
+                onValueChange = {
+                    onionOpacity = it
+                    Native.setOnion(handle, onion, onionOpacity)
+                    viewRef.value?.invalidate()
+                },
+                valueRange = 0f..1f,
+                modifier = Modifier.width(72.dp)
+            )
             Button(onClick = { Native.addFrame(handle); refresh() }) { Text("+Frame") }
             Button(onClick = { Native.duplicateFrame(handle); refresh() }) { Text("Copy") }
             Button(onClick = { Native.deleteFrame(handle); refresh() }) { Text("-Frame") }
